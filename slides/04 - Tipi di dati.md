@@ -15,17 +15,17 @@ Per gestire correttamente un qualunque dato in memoria sono necessarie due infor
 
 ## Dichiarazione di variabili
 
-Con *dichiarazione di variabile* si intende il modo con cui in un file che segue la sintassi del linguaggio C viene richiesto di riservare memoria per contenere un certo dato e gli viene assegnato un nome simbolico (i.e., identificatore)
+Una dichiarazione introduce il nome e il tipo di una variabile. Una dichiarazione come `extern int totale;` può riferirsi a una variabile definita altrove senza riservare spazio per un nuovo oggetto.
 
 Nel linguaggio C è obbligatorio dichiarare l’utilizzo di una variabile, ovvero dichiarare il *nome* e il *tipo* della variabile.
 
-```c++
+```text
 <tipo variabile> <nome variabile> ;
 ```
 
-Ad esempio:
+Ad esempio, queste sono dichiarazioni alternative: le righe con lo stesso nome non vanno inserite nello stesso blocco.
 
-```c++
+```c
 // numeri interi
 char c;
 short s;
@@ -46,9 +46,9 @@ double d;
 ```
 
 ## Definizione di variabili
-Una definizione riserva lo spazio per una variabile e può includere un'inizializzazione. Le variabili automatiche non inizializzate hanno un valore indeterminato; quelle con durata statica vengono inizializzate a zero.
+Una definizione riserva lo spazio per una variabile e può includere un'inizializzazione. Senza inizializzazione esplicita, le variabili automatiche hanno un valore indeterminato; quelle con durata statica ricevono il valore zero del loro tipo (un puntatore nullo nel caso dei puntatori).
 
-```c++
+```c
 // numeri interi
 char c = 64;
 short s = (short)1024;
@@ -61,19 +61,19 @@ float f = 3.1415F;
 double d = 3.1415;
 ```
 
-## Letterali numeriche
-Le sequenze che iniziano con un numero (non possono essere identificatori!) sono chiamate letterali numeriche. *Da non confondere con le variabili dichiarate costanti (const)*. Possono essere:
+## Costanti intere
+Le costanti intere nel sorgente, da non confondere con le variabili dichiarate `const`, possono essere:
   * decimali: cominciano con una cifra da 1 a 9 e proseguono con altre cifre da 0 a 9
   * ottali: cominciano con 0 e proseguono con altre cifre da 0 a 7
   * esadecimali: cominciano con *0x* o *0X* e proseguono con altre cifre da 0 a 9 o con lettere (maiuscole o minuscole) da *A* a *F*
 
-```c++
+```c
 int n1 = 127;  // 1 * 10^2 + 2 * 10^1 + 7 * 10^0
 int n2 = 0177; // 1 * 8^2  + 7 * 8^1  + 7 * 8^0
 int n3 = 0x7f; // 7 * 16^1 + 15 * 16^0
 ```
 
-Ogni letterale può essere inoltre seguita un postfisso (L=long, U=unsigned, F=float)
+I suffissi `U`, `L` e `LL` influenzano il tipo delle costanti intere. Il suffisso `F` si usa invece per le costanti in virgola mobile, per esempio `3.14F`.
 
 ![Letterali Numerici](./images/literals_interi.avif)
 
@@ -83,14 +83,17 @@ Ogni letterale può essere inoltre seguita un postfisso (L=long, U=unsigned, F=f
 
 È buona pratica inizializzare gli oggetti const nella loro definizione: non possono essere assegnati successivamente. Una dichiarazione extern può invece riferirsi a un oggetto const definito altrove.
 
-```c++
-const <tipo> <nome-variabile> = <espressione> ;
+La forma generale è `const <tipo> <nome-variabile> = <espressione>;`.
+
+```c
 const double pi_greco = 3.1415926535897932384;
 ```
 
 Ad esempio:
 
-```c++
+```c
+#include <stdio.h>
+
 /* compila */
 int main() {
     const int a=2, b=3;
@@ -99,7 +102,9 @@ int main() {
 }
 ```
 
-```c++
+```c
+#include <stdio.h>
+
 /* non compila */
 int main(){
     const int a=2, b=3;
@@ -111,8 +116,8 @@ int main(){
 ```
 
 ## I tipi di dati interi
-Esistono due tipi di numeri interi (a prescindere dalla dimensione)
-* **signed**: con segno (il termine signed è implicito nei tipi)  
+Su una piattaforma in complemento a due, con `bit` bit complessivi senza padding:
+* **signed**: con segno (`int`, `short` e `long` hanno segno anche senza scrivere `signed`; `char` fa eccezione)
   * intervallo = [-2^(bit-1) : +2^(bit-1)-1] 
 * **unsigned**: senza segno, ovvero numeri non negativi
   * intervallo = [0 : +2^(bit)-1]            
@@ -262,7 +267,7 @@ Little-endian:
 
 ### Overflow
 
-```c++
+```c
 // Overflow signed: comportamento indefinito, non wrap-around garantito.
 #include <limits.h>
 int main() {
@@ -273,7 +278,7 @@ int main() {
 ```
 
 ### Underflow
-```c++
+```c
 // Aritmetica unsigned: sottrarre 1 a zero produce UINT_MAX.
 #include <stdio.h>
 int main() {
@@ -296,7 +301,7 @@ I limiti degli intervalli delle variabili intere sono disponibili nella forma di
   * LONG_MIN, LONG_MAX
   * LLONG_MIN, LLONG_MAX
 
-```c++
+```c
 /* Minimum and maximum values a `signed short int' can hold.  */
 #  define SHRT_MIN        (-32768)
 #  define SHRT_MAX        32767
@@ -328,6 +333,8 @@ Per questo si usa la libreria `stdint.h` (C99 e successivi, disponibile anche ne
 
 **Tipi unsigned**: `uint8_t`, `uint16_t`, `uint32_t`, `uint64_t`
 
+I tipi a larghezza esatta sono disponibili solo se l'implementazione dispone di un tipo adatto. Per esempio, `uint32_t`, quando esiste, ha esattamente 32 bit.
+
 ---
 
 ## I tipi di dati in virgola mobile (IEEE 754)
@@ -344,7 +351,7 @@ Nelle implementazioni comuni, double offre un intervallo più ampio e maggiore p
 | long double | dipende dall'implementazione | può usare precisione estesa o coincidere con double; 16 byte di memoria non implicano IEEE binary128 |
 
 Lo standard **IEEE 754** è il formato più utilizzato per la rappresentazione dei numeri in virgola mobile nei computer.
-Un numero in virgola mobile secondo IEEE 754 è rappresentato dalla seguente formula:
+Nei formati binari IEEE 754, il valore di un numero **normale** è dato da:
 
 $$V = (-1)^S \times (1 + M) \times 2^{E}$$
 
@@ -440,7 +447,7 @@ L'operatore *sizeof* si applica a un tipo o a un'espressione e restituisce la di
 
 *sizeof* restituisce un valore di tipo *size_t*, da stampare con `%zu`.
 
-```c++
+```c
 printf("char=%zu\n", sizeof(char));
 printf("short=%zu\n", sizeof(short));
 printf("int=%zu\n", sizeof(int));
@@ -454,7 +461,9 @@ printf("double=%zu\n", sizeof(double));
 
 Le conversioni implicite avvengono secondo le regole delle espressioni, degli assegnamenti e delle chiamate. Possono anche ridurre l'intervallo o la precisione rappresentabile; le promozioni intere sono soltanto un caso particolare di conversione.
 
-```c++
+```c
+#include <stdio.h>
+
 int main(void) {
     int  i = 17;
     /* ascii value is 99 */
@@ -476,7 +485,9 @@ int main(void) {
 
 Un cast richiede esplicitamente una conversione con la sintassi (<tipo>) <espressione>. Non garantisce l'assenza di perdita di precisione, overflow o comportamento indefinito: il valore deve essere rappresentabile secondo le regole della conversione.
 
-```c++
+```c
+#include <stdio.h>
+
 int main(void) {
     int  i = 17;
     /* ascii value is 99 */
@@ -491,7 +502,12 @@ int main(void) {
 }
 ```
 
-```c++
+I risultati numerici qui sotto assumono `unsigned int` a 32 bit e `float` e `double` nei formati IEEE 754 binary32 e binary64, con arrotondamento al più vicino.
+
+```c
+#include <limits.h>
+#include <stdio.h>
+
 int main(void) {
     unsigned int u = UINT_MAX;
     float f = (float)u;
@@ -501,10 +517,8 @@ int main(void) {
     printf("f=%f\n", f);  /* f=4294967296.000000 */
     printf("d=%lf\n", d); /* d=4294967295.000000 */
 
-    d = DBL_MAX;
-    u = (unsigned int)d;
-    printf("u=%u\n", u);  /* comportamento indefinito: nessun valore garantito */
-    printf("d=%lf\n", d); /* d=179769313486231570814527... */
+    /* Su questa piattaforma, convertire DBL_MAX in unsigned int
+       sarebbe comportamento indefinito: il valore è fuori intervallo. */
 }
 ```
 
@@ -515,7 +529,7 @@ Un puntatore non contiene il valore di una variabile tradizionale, ma l'indirizz
 * L'operatore *&* (si legge *l'indirizzo di*) e consente di conoscere l'indirizzo di una variabile
 * L'operatore * (si legge *il valore di*) permette di accedere e/o modificare il valore contenuto all'indirizzo di memoria specificato da un puntatore
 
-```c++
+```c
 int *p;
 int num = 42;
 
@@ -533,40 +547,33 @@ printf("p (indirizzo di num) = %p\n", (void *)p);
 
 Un assegnamento come il seguente:
 
-```c++
+```c
 int num2 = *p;
 ```
 
 Accede in lettura al valore memorizzato all'indirizzo puntato da *p* e lo assegna alla variabile *num2*. In pratica, dopo l'assegnamento effettuato precedentemente, alla variabile *num2* viene assegnato il valore 3.
 
-Come ogni altra variabile, anche un puntatore, finché non viene inizializzato, contiene una sequenza di bit casuali che
-difficilmente corrisponde a un indirizzo di memoria valido. *Tale situazione può essere causa di errori difficilmente identificabili*.
+Un puntatore locale automatico non inizializzato ha un valore indeterminato. Dereferenziarlo è comportamento indefinito, sia in lettura sia in scrittura.
 
-```c++
-int main(){
-    int *p;
-
-    printf("%d\n", *p);
-    
-    /* male! scrive in un'area imprecisata della memoria del processo */ 
-    *p = 5; 
-    
-    printf("%d\n", *p);
-}
+```c
+int *p;
+/* *p = 5; sarebbe comportamento indefinito. */
+int n = 0;
+p = &n;
+*p = 5; /* ora p punta a n */
 ```
 
 ## Puntatore nullo
-Il *puntatore nullo* vale zero e non è un puntatore valido; nelle funzioni che ritornano un puntatore è spesso ritornato come segnalazione di errore.
-NULL rappresenta una costante di puntatore nullo, ad esempio 0 oppure `(void *)0`; la rappresentazione interna non deve necessariamente essere composta da bit tutti zero.
+Un puntatore nullo non punta a un oggetto o a una funzione. Una funzione che restituisce un puntatore può usare `NULL` per segnalare un errore. In un contesto che richiede un puntatore, la costante intera `0` può produrre un puntatore nullo; la sua rappresentazione non deve essere composta da bit tutti a zero.
 
-```c++
+```c
 char *p = NULL;
 if (p != NULL) {
   /* istruzioni */
 }
 ```
 
-```c++
+```c
 char *p = NULL;
 if (p) {
   /* istruzioni */
@@ -584,17 +591,17 @@ A seconda del numero di dimensioni *(d)* dell'array, essi vengono chiamati vetto
 
 La sintassi per la dichiarazione di un array monodimensionale è la seguente:
 
-```c++
+```text
 nome-tipo identificatore [ cardinalità ] ;
 ```
 
 * *nome-tipo* è un tipo di dato, sia semplice che derivato
 * *identificatore* è il nome che identifica l'array
-* *cardinalità* è una costante intera che indica da quanti elementi è costituito
+* *cardinalità* indica il numero di elementi e deve essere positiva. Negli esempi usiamo una costante intera; C99 consente anche array locali a lunghezza variabile.
 
 Ad esempio:
 
-```c++
+```c
 double numbers[50];
 unsigned long primes[1000];
 ```
@@ -602,18 +609,18 @@ unsigned long primes[1000];
 ## Inizializzazione di un array
 L'inizializzazione di un array può essere effettuata senza specificarne la dimensione, ma semplicemente elencandone gli elementi. Non viene specificata la cardinalità dell'array, ma si racchiude tra parentesi graffe una lista di elementi separati da virgola. Il compilatore dimensiona l'array sulla base del numero di valori utilizzati per l'inizializzazione.
 
-```c++
+```c
 int dxm[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 ```
 
 È possibile dichiarare un array di una determinata dimensione e inizializzarne esplicitamente solo i primi elementi, mentre i rimanenti elementi verranno inizializzati a 0
-```c++
+```c
 int n[10] = {1, 5, 3};
 ```
 
 Un modo semplice per inizializzare a 0 tutti gli elementi di un array è:
 
-```c++
+```c
 int n[10] = {0};
 ```
 
@@ -621,16 +628,18 @@ int n[10] = {0};
 ## Array in memoria
 Un array non è un puntatore. Nella maggior parte delle espressioni il suo nome viene convertito in un puntatore al primo elemento; sizeof e l'operatore & sono importanti eccezioni.
 
-```c++
+```c
 num == &num[0]
 ```
 
-```c++
+```c
 *num == num[0]
 ```
 
-```c++
-int main() {
+```c
+#include <stdio.h>
+
+int main(void) {
     int n[16] = {0};
 
     printf("%p\n", (void *)n);
@@ -641,15 +650,7 @@ int main() {
 }
 ```
 
-In virtù del fatto che gli elementi di un array vengono sempre memorizzati in  aree contigue di memoria, l'indirizzo dell'elemento di indice *i* può essere ricavato con:
-
-```c++  
-addr = base + i * dim
-```
-
-Dove:
-* *base* è l'indirizzo del primo elemento
-* *dim* la dimensione di ciascun elemento
+Gli elementi sono contigui: l'elemento `i` si trova a `i * sizeof n[0]` byte dall'inizio. In C il suo indirizzo si scrive `&n[i]` oppure `n + i`: l'aritmetica dei puntatori considera già la dimensione dell'elemento.
 
 ![Array](./images/puntatore_vettore.avif)
   
@@ -666,7 +667,7 @@ In altri casi l'accesso errato va a leggere/scrivere una porzione di memoria che
 
 Un array bidimensionale può essere visto come un *array di array*, cioè una struttura dati organizzata in righe e colonne (una matrice).
 
-```c++
+```c
 int m[3][4];
 ```
 
@@ -677,7 +678,7 @@ In questo caso:
 
 È possibile inizializzarlo direttamente:
 
-```c++
+```c
 int m[2][3] = {
     {1, 2, 3},
     {4, 5, 6}
@@ -686,7 +687,7 @@ int m[2][3] = {
 
 Oppure parzialmente:
 
-```c++
+```c
 int m[2][3] = {
     {1, 2},
     {4}
@@ -699,7 +700,7 @@ In questo caso i valori mancanti vengono inizializzati a 0.
 
 Si accede agli elementi tramite due indici:
 
-```c++
+```c
 m[i][j]
 ```
 
@@ -710,7 +711,7 @@ dove:
 
 Esempio:
 
-```c++
+```c
 int x = m[1][2];  // elemento riga 1, colonna 2
 ```
 
@@ -723,21 +724,11 @@ m[0][0] m[0][1] m[0][2] ...
 m[1][0] m[1][1] m[1][2] ...
 ```
 
-L’indirizzo di un elemento si può calcolare come:
-
-```c++
-addr = base + (i * COL + j) * dim
-```
-
-Dove:
-
-* *base* è l’indirizzo di m[0][0]
-* *COL* è il numero di colonne
-* *dim* è la dimensione di ogni elemento
+L'elemento `m[i][j]` si trova a `(i * COL + j) * sizeof m[0][0]` byte dall'inizio della matrice, dove `COL` è il numero di colonne. In C, per ottenere il suo indirizzo si usa `&m[i][j]`.
 
 ## Esempio completo
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
@@ -756,7 +747,7 @@ int main() {
 ## Uso di macro con array e cicli
 In ogni punto del programma viene usata la macro MAX per fare riferimento alla dimensione dell'array. Il valore della macro MAX è definito in un unico punto e quindi esiste un unico punto di aggiornamento. Dopo la ricompilazione, il valore corretto viene utilizzato sia per dimensionare l'array e che per controllare il ciclo.
 
-```c++
+```c
 #define MAX 10
 int vet[MAX];
 for (i = 0; i < MAX; i++) {
@@ -766,12 +757,12 @@ for (i = 0; i < MAX; i++) {
 
 Una macro utile per essere utilizzata con gli array e che restituisce il numero di elementi:
 
-```c++
+```c
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
 ```
 Ad esempio:
 
-```c++
+```c
 int v[10];
 int dim = ARRAY_SIZE(v);
 ```
@@ -781,7 +772,7 @@ A *dim* viene  assegnato il valore 10. Si noti che il risultato non dipende dal 
 La macro va usata su un vero array, non su un puntatore o su un parametro di funzione dichiarato con notazione array.
 
 ## Array e puntatori
-Nella maggior parte dei casi, puntatori ed array possono essere utilizzati in modo intercambiabile. Esistono però alcune eccezioni:
+Il nome di un array spesso si converte in un puntatore al primo elemento. Gli operatori `sizeof` e `&` mostrano bene la differenza tra un array e un puntatore:
 
 Operatore *sizeof*
   * *sizeof(array)* ritorna la quantità di memoria usata dall'array nel suo complesso
@@ -791,7 +782,9 @@ Operatore *&*
   * *&array* è un puntatore all'intero array: ha un tipo diverso da &array[0], pur riferendosi allo stesso indirizzo iniziale
   * *&pointer* ritorna l'indirizzo del puntatore stesso
 
-```c++
+```c
+#include <stdio.h>
+
 void stampa_array(const int *v, unsigned size) {
     unsigned i;
 
@@ -823,7 +816,7 @@ Esempi di dichiarazione:
 * *vet2* è un vettore di 4 caratteri inizializzato (il primo è 'a', poi riempito di zeri)
 * *vet3* è un vettore di 2 caratteri inizializzato (il primo è il valore numerico del carattere 0, il secondo è il valore numerico 0)
 
-```c++
+```c
 char vet[4];
 char vet1[] = { 'a', 'b', 'c', '\n' };
 char vet2[4] = { 'a' };
@@ -850,20 +843,22 @@ Include:
 * caratteri stampabili (lettere, cifre, simboli)
 * caratteri di controllo (es. newline, tab)
 
-Il seguente programma riproduce la tabella ASCII:
+Il seguente programma mostra i valori da `0` a `127` e li stampa anche come caratteri. Su sistemi compatibili con ASCII, i valori stampabili corrispondono alla tabella; i codici di controllo possono non avere un simbolo visibile.
 
-```c++
+```c
+#include <stdio.h>
+
 int main(void) {
   for (unsigned char c = 0; c < 128; c++) {
-    printf("[%d] [%x] %c\n", c, c, c);
+    printf("[%d] [%x] %c\n", c, (unsigned int)c, c);
   }
 }
 ```
 
 ## Le stringhe
-Una stringa è rappresentata da una sequenza di 0 o più caratteri racchiusi fra doppi apici, per esempio:
+Una stringa C è una sequenza di caratteri terminata da `'\0'`. Nel sorgente, un *letterale stringa* si scrive tra doppi apici, per esempio:
 
-```c++
+```c
 char str[] = "Hello World!\n";
 ```
 
@@ -871,19 +866,18 @@ La memorizzazione di una stringa comprende i caratteri che effettivamente la com
 
 La dimensione di una variabile stringa deve prevedere lo spazio sufficiente per includere anche il carattere zero di terminazione, oltre ai caratteri "effettivi" che compongono la stringa. La stringa vuota è rappresentata da "" (due doppi apici consecutivi), occupa 1 byte, che memorizza il carattere di terminazione.
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
     char str1[] = "str1";
     char str2[128] = "str2";
-    char str3[4] = "str3";
+    char str3[] = {'s', 't', 'r', '3'};
 
     // output: 5 128 4
     printf("%zu %zu %zu\n", sizeof(str1), sizeof(str2), sizeof(str3));
     
-    // Comportamento indefinito: str3 non contiene il terminatore nullo.
-    printf("%s %s %s\n", str1, str2, str3);
+    /* Non stampare ancora str3 con %s: manca il terminatore nullo. */
 
     /* replaces char '3' with standard termination (0) */
     str3[3] = 0;
@@ -893,9 +887,9 @@ int main() {
 }
 ```
 
-```c++
+```c
 char c = 'a';  // carattere
-char *s = "a"; // puntatore alla stringa costante "a"
+const char *s = "a"; // puntatore a un letterale, da non modificare
 char v[] = "a"; // array di 2 caratteri inizializzato a {'a', '\0'}
 
 // Output: 1 8 2
@@ -906,12 +900,14 @@ Caratteri e stringhe sono diversi e non vanno confusi:
 * un carattere è in realtà un numero intero (usato per rappresentare un carattere secondo il codice ASCII)
 * una stringa C è una sequenza di caratteri terminata da un byte di valore 0, distinto da '0' (48 in ASCII). Un array può contenerla e un puntatore può riferirsi al suo primo carattere, ma array e puntatore restano tipi diversi.
 
-```c++
+```c
+#include <stdio.h>
+
 // stampa carattere per carattere la stringa "Hello world"
 // mostrando sia la rappresentazione del carattere che il valore numerico
 int main(void) {
   char str[] = "Hello World";
-  for (int i = 0; i < strlen(str) + 1; i++) {
+  for (size_t i = 0; i < sizeof str; i++) {
     printf("%c %d\n", str[i], str[i]);
   }
 }
@@ -922,7 +918,9 @@ In un programma C, *printf()* è una delle funzioni centrali per gestire l'outpu
 
 *printf()* con tipi interi con segno:
 
-```c++
+```c
+#include <stdio.h>
+
 int main() {
     /* interi con segno */
     char c = 'a';
@@ -939,7 +937,9 @@ int main() {
 
 *printf()* con tipi interi senza segno:
 
-```c++
+```c
+#include <stdio.h>
+
 int main() {
     /* interi senza segno */
     unsigned char cu = 'a';
@@ -956,7 +956,9 @@ int main() {
 
 *printf()* con tipi in virgola mobile:
 
-```c++
+```c
+#include <stdio.h>
+
 int main() {
     /* virgola mobile */
     float f = 1.0;
@@ -972,7 +974,7 @@ int main() {
 ### scanf()
 In un programma C, *scanf()* è una delle funzioni centrali per gestire l'input da console. *scanf()* legge input formattato da tastiera.
 
-```c++
+```c
 #include <stdio.h>
 int main() {
     char c;
@@ -981,12 +983,13 @@ int main() {
     double lf;
     
     /* ogni variabile richiede uno specificatore di tipo */
-    scanf("%c", &c);
-    scanf("%d", &d);
-    scanf("%f", &f);
-    scanf("%lf", &lf);
+    if (scanf("%c%d%f%lf", &c, &d, &f, &lf) != 4) {
+        return 1;
+    }
 }
 ```
+
+`scanf` restituisce il numero di assegnazioni riuscite. L'esempio presuppone che i numeri inseriti rientrino nei tipi di destinazione.
 
 ## Array di puntatori (a carattere)
 Gli elementi di un array possono essere di qualunque tipo, ad esempio char *\*settimana[]* è un array che memorizza 7 puntatori a carattere. Si tratta di un tipo in genere utilizzato per gestire gruppi di stringhe di caratteri.
@@ -1009,7 +1012,7 @@ printf("%s\n", settimana[0]); /* Output: lunedi */
 
 Nell'esempio seguente un array di puntatori a carattere è utilizzato per costruire un indice per un gruppo di stringhe memorizzate in un array di caratteri separato.
 
-```c++
+```c
 #include <stdio.h>
 #include <string.h>
 
@@ -1050,7 +1053,9 @@ La [libreria standard del C](https://www.gnu.org/software/libc/) contiene un'amp
 
 ### Caratteri
 
-```c++
+Per le funzioni di `<ctype.h>`, l'argomento deve essere `EOF` oppure un valore rappresentabile come `unsigned char`. Quando il valore proviene da una variabile `char` generica, usa per esempio `isalpha((unsigned char)ch)`.
+
+```c
 #include <stdio.h>
 #include <ctype.h>
 
@@ -1171,7 +1176,7 @@ int main() {
 
 ### Stringhe
 
-```c++
+```c
 #include <stdlib.h>
 #include <string.h>
 
@@ -1180,12 +1185,14 @@ long atol(const char *str);
 double atof(const char *str);
 
 int strcmp(const char *s1, const char *s2);
-int strcasecmp(const char *s1, const char *s2);
 char *strcpy(char *dest, const char *src);
 char *strcat(char *dest, const char *src);
-char *strdup(const char *s1);
 size_t strlen(const char *str);
 ```
+`strcasecmp` e `strdup` sono funzioni POSIX; gli esempi qui sotto mostrano come dichiararle tramite i rispettivi header.
+
+`atoi`, `atol` e `atof` sono adatte qui a stringhe note. Per validare testo inserito dall'utente, usa `strtol` o `strtod` e controlla fine della conversione e intervallo. Con `strcpy` e `strcat`, la destinazione deve avere spazio anche per il terminatore nullo.
+
 **atoi (Converte una stringa in un intero)**
 ```c
 #include <stdio.h>
@@ -1316,31 +1323,31 @@ int main() {
 
 ### Matematica
 
-```c++
+```c
 #include <math.h>
 
 /* funzioni trigonometriche */
-double sin(double x)
-double cos(double x)
-double tan(double x)
+double sin(double x);
+double cos(double x);
+double tan(double x);
 
 /* funzioni esponenziali */
-double log(double x)
-double sqrt(double x)
-double pow(double base, double power)
+double log(double x);
+double sqrt(double x);
+double pow(double base, double power);
 
 /* funzioni arrotondamento */
-double trunc(double x)
-double ceil(double x)
-double floor(double x)
-double round(double x)
+double trunc(double x);
+double ceil(double x);
+double floor(double x);
+double round(double x);
 ```
 
 ### Numeri casuali
 * *srand()* inizializza il seme (seed) per la generazione
 * *rand()* ritorna un numero intero pseudo casuale compreso fra 0 e RAND_MAX
 
-```c++
+```c
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -1351,7 +1358,13 @@ int main () {
    srand((unsigned) time(NULL));
    for(i = 0; i < 5; i++) {
       printf("%d\n", rand() % 50);              /* int numbers [0, 49] */
-      printf("%lf\n", rand()/(double)RAND_MAX); /* double numbers [0, 1] */
+       printf("%lf\n", rand()/(double)RAND_MAX); /* double numbers [0, 1] */
    }
 }
 ```
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Dichiara `char parola[] = "ciao";`. Prevedi il risultato di `sizeof parola` e `strlen(parola)` prima di stamparli con `%zu`.
+2. Scrivi un ciclo che stampi un carattere per riga fino a `'\0'`.
+3. Sostituisci `parola[2]` con `'\0'`. Quale dei due valori del punto 1 cambia? Verifica.

@@ -32,11 +32,10 @@ helloworld: Mach-O 64-bit executable x86_64
 ## Messaggi di errore
 Gli *errori* causano il fallimento della compilazione del programma
 
-I *warnings*, invece, sono segnalazioni di possibili problemi ma non causano il fallimento della fase di compilazione. In linea generale, è bene risolverli tutti prima di procedere con lo sviluppo.
+I *warning* segnalano possibili problemi. Di norma non bloccano la compilazione; un'opzione come `-Werror` li tratta come errori. Il testo dei messaggi dipende dal compilatore.
 
-```c++
+```c
 #include <stdio.h>
-#include <stdlib.h>
 
 int main() {
   printf("Hello, World!\n");
@@ -45,14 +44,13 @@ int main() {
 ```
 
 ```shell
-helloworld.c:6:1: error: expected ';' after return statement
-helloworld.c:2:1: warning: Unused "#include <stdlib.h>"
+error: expected ';' after return statement
 ```
 
 ## makefile
 Per gestire la compilazione di un progetto C complesso si fa uso di strumenti ausiliari (ad es. make). GNU make cerca nella directory corrente *GNUmakefile*, *makefile* o *Makefile*, in quest'ordine.
 
-*make* evita di eseguire operazioni inutili: il codice viene compilato solo se vengono rilevate modifiche ai sorgenti.
+Per una regola di compilazione, `make` ricostruisce il target se manca o se una delle dipendenze dichiarate è più recente del target.
 
 ```make
 helloworld: helloworld.c
@@ -78,7 +76,7 @@ clean:
 ```
 
 ## CMake
-Si tratta di un sistema automatico per generare il Makefile molto utile per aumentare la portabilità e la robustezza del processo di compilazione.
+CMake genera i file per lo strumento di build scelto, per esempio un Makefile per Make o un file `build.ninja` per Ninja.
 
 CLion supporta CMake (https://cmake.org/). Il file che descrive il progetto e i target di compilazione è chiamato *CMakeLists.txt*.
 
@@ -89,6 +87,8 @@ cmake_minimum_required(VERSION 3.15)
 project(hello C)
 set(CMAKE_C_FLAGS "-Wall -Wconversion -Wformat")
 set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 add_executable(hello main.c)
 target_link_libraries(hello m)
@@ -115,7 +115,7 @@ $ gcc -E helloworld.c
 
 Il simbolo *#* (diesis, cancelletto, o hash) precede tutte le operazioni che vengono gestite dal *preprocessore*:
 
-```c++
+```c
 #include <stdio.h>
 
 int main(){
@@ -127,7 +127,7 @@ int main(){
 ## Direttiva #include
 Aggiunge codice sorgente presente in file esterni. Utilizzata di solito con file header con estensione .h
 
-```c++
+```c
 #include <stdio.h>
 #include "mymath.h"
 ```
@@ -140,13 +140,13 @@ $ cat /usr/include/stdio.h
 
 Un utilizzo tipico della direttiva include consiste nell'utilizzare funzioni definite in file esterni. Ad esempio, all'interno del file mymath.h posizioniamo i prototipi delle funzioni:
 
-```c++
+```c
 unsigned mypow(unsigned int base, unsigned int exp);
 ```
 
 All'interno del file mymath.c posizioniamo le implementazioni delle funzioni e includiamo mymath.h in cui potremmo aver definito costanti utili:
 
-```c++
+```c
 #include "mymath.h"
 
 unsigned mypow(unsigned int base, unsigned int exp) {
@@ -160,7 +160,7 @@ unsigned mypow(unsigned int base, unsigned int exp) {
 
 All'interno del file main.c includiamo mymath.h ed utilizziamo le funzioni definite al suo interno:
 
-```c++
+```c
 #include <stdio.h>
 #include "mymath.h"
 
@@ -178,21 +178,23 @@ cmake_minimum_required(VERSION 3.17)
 project(mymath C)
 
 set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_C_FLAGS "-Wall -Wconversion -Wformat")
 
 add_executable(main main.c mymath.c)
 ```
 
 ## Direttiva #define
-La direttiva #define INPUT OUTPUT modifica il codice sorgente sostituendo tutte le occorrenze di INPUT con OUTPUT.
+La direttiva `#define INPUT OUTPUT` definisce una macro: il preprocessore espande il token `INPUT` in `OUTPUT` dove la definizione è attiva. Non sostituisce parti di identificatori né testo tra virgolette.
 
 *Attenzione: #define non definisce variabili e/o funzioni globali!*
 
-```c++
+```c
 #define INPUT OUTPUT
 ```
 
-```c++
+```c
 #include <stdio.h>
 #define MAX 10
 
@@ -207,7 +209,7 @@ Il valore di sostituzione può anche essere parametrico.
 *Attenzione: N non è una funzione!*
 
 
-```c++
+```c
 #define N(x) (10 * (x))
 int main(){
     int a = N(5);
@@ -219,28 +221,32 @@ E' importante utilizzare in modo opportuno le parentesi per evitare problemi di 
 
 Definizione debole:
 
-```c++
+```c
 #define SQUARE(a) a*a
 
 SQUARE(3);  // Sostituito in 3*3 -> 9
 SQUARE(1+2) // Sostituito in 1+2*1+2 -> Output:5
 ```
 
-Definizione robusta:
+Definizione con precedenza protetta:
 
-```c++
+```c
 #define SQUARE(a) ((a)*(a))
 
 SQUARE(3);  // Sostituito in (3)*(3) -> 9
 SQUARE(1+2) // Sostituito in (1+2)*(1+2) -> 9
 ```
 
+`SQUARE` usa il suo argomento due volte. Passa espressioni senza effetti collaterali; se vuoi che l'argomento venga valutato una sola volta, usa una funzione.
+
 ## Direttiva #undef
 La direttiva #define non ha scope: legge i sorgenti e opera in modo sequenziale dall’inizio alla fine del file sorgente.
 
 Per eliminare una definizione è necessario utilizzare la direttiva #undef in modo esplicito.
 
-```c++
+```c
+#include <stdio.h>
+
 int main(void) {
 #define MAX 128
     printf("%d\n", MAX);
@@ -254,7 +260,9 @@ Il preprocessore non può valutare il contenuto di variabili o di codice a runti
 
 Esempio: utilizzando define possiamo definire l'architettura di riferimento.
 
-```c++
+```c
+#include <stdio.h>
+
 #define AMD64 1
 #define I386 2
 #define ARCH AMD64
@@ -270,7 +278,9 @@ int main(void) {
 
 Esempio: message(S) stampa il messaggio solo se la MACRO DEBUG è definita.
 
-```c++
+```c
+#include <stdio.h>
+
 #define DEBUG
 
 #ifdef DEBUG
@@ -286,7 +296,7 @@ int main(void) {
 
 Esempio: per evitare errori dovuti ad inclusioni multiple dello stesso file header (.h) vengono utilizzate le *include guards*. Il file viene incluso solo se la direttiva *MYMATH_H* non è definita.
 
-```c++
+```c
 /* mymath.h with include guards */
 #ifndef MYMATH_H
 #define MYMATH_H
@@ -447,6 +457,8 @@ clean:
 cmake_minimum_required(VERSION 3.15)
 project(mymath C)
 set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_C_FLAGS "-Wall -Wconversion -Wformat")
 
 add_executable(main main.c mymath.c)
@@ -456,3 +468,9 @@ add_executable(main main.c mymath.c)
 
 * CMake gestisce automaticamente le dipendenze e il linking
 * Basta specificare tutti i file sorgente con `add_executable`
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Salva l'esempio `Hello, World!` senza il punto e virgola dopo `return 0` in `helloworld.c`. Compilalo con `gcc -std=c99 -Wall -Wextra helloworld.c -o helloworld` e individua l'errore nel sorgente.
+2. Correggilo e usa `gcc -std=c99 -c helloworld.c` per produrre `helloworld.o`. Quale fase hai saltato?
+3. Crea l'eseguibile con `gcc helloworld.o -o helloworld` ed eseguilo con `./helloworld`.

@@ -48,7 +48,7 @@ Il costrutto *if* accetta espressioni di tipo scalare: zero significa falso, un 
 
 Alcuni esempi di seguito:
 
-```c++
+```c
 #include <stdio.h>
         
 int main() {
@@ -61,7 +61,7 @@ int main() {
 }
 ```
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
@@ -78,7 +78,7 @@ int main() {
 }
 ```
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
@@ -91,7 +91,7 @@ int main() {
 }
 ```
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
@@ -105,13 +105,13 @@ int main() {
 ## Operatore \?
 L'operatore condizionale *?:* permette di scegliere fra due espressioni in forma compatta; non garantisce maggiore efficienza rispetto a un if equivalente.
 
-```c++
+```text
 espressione1 ? espressione2 : espressione3
 ```
 
-che equivale a:
+L'operatore valuta la condizione e poi una sola delle due alternative. Il valore dell'alternativa scelta, convertito al tipo dell'espressione, è il risultato. Un `if` può esprimere la stessa scelta quando l'obiettivo è eseguire un'istruzione:
 
-```c++
+```c
 if (espressione1) {
   espressione2;
 } else { 
@@ -121,13 +121,13 @@ if (espressione1) {
 
 Ad esempio:
 
-```c++
+```c
 int max = (a > b) ? a : b;
 ```
 
 equivale alla scrittura (assai più prolissa!) seguente:
 
-```c++
+```c
 int max;
 if (a > b) {
     max = a;
@@ -142,7 +142,7 @@ Lo switch consente di implementare decisioni multiple confrontando il risultato 
 
 Il costrutto comprende un'espressione di controllo e diverse etichette *case*. L'istruzione *break*, se presente, termina lo switch; in sua assenza l'esecuzione prosegue nelle istruzioni successive (*fall-through*). L'etichetta *default* è facoltativa, gestisce i valori non elencati e non deve necessariamente essere l'ultima.
 
-```c++
+```text
 switch (espressione) { 
     case costante1: istruzioni1; break;
     case costante2: istruzioni2; break;
@@ -154,7 +154,7 @@ switch (espressione) {
 
 Alcuni esempi di seguito:
 
-```c++
+```c
 int a = 7;
 switch(a) {
     case 0: printf("Eseguo il caso 0\n");
@@ -173,7 +173,7 @@ Eliminando le istruzioni *break* per separare i casi, cambia la semantica:
 * se a == 3, vengono eseguiti i casi 3, 7
 * se a == 7, viene eseguito il caso 7
 
-```c++
+```c
 int a = 7;
 switch (a) {
     case 0: printf("Eseguo il caso 0\n");
@@ -186,11 +186,11 @@ switch (a) {
 ```
 
 ## Costrutto while
-Il costrutto *while* è un costrutto condizionale dove un blocco di istruzioni viene eseguito fino a quando  l'espressione di controllo risulta vera.
+`while` è un ciclo che verifica la condizione prima di ogni iterazione. Se è falsa già al primo controllo, il corpo non viene mai eseguito.
 
 *Ogni esecuzione del blocco di istruzioni è detta ciclo o iterazione*. In ogni ciclo sono eseguite le stesse istruzioni del blocco:
 
-```c++
+```text
 while ( espressione di controllo ) { 
     // blocco di istruzioni 
 } 
@@ -198,7 +198,7 @@ while ( espressione di controllo ) {
 
 Ad esempio:
 
-```c++
+```c
 int i = 0;
 while (i < 10) {
     printf("Il valore di i è %d\n", i);
@@ -211,7 +211,7 @@ Il costrutto *do-while* è post-condizionale: prima esegue il blocco dell'iteraz
 
 Il costrutto *do-while* può servire in tutti i casi in cui la prima iterazione deve essere eseguita a prescindere dal successo dell’istruzione di controllo.
 
-```c++
+```text
 do {
     // blocco di istruzioni
 } while ( espressione di controllo );
@@ -219,7 +219,7 @@ do {
 
 Ad esempio:
 
-```c++
+```c
 int i = 0;
 do {
     printf("Il valore di i è %d\n", i);
@@ -228,12 +228,12 @@ do {
 ```
 
 ## Costrutto for
-Il costrutto *for* è utilizzato per la ripetizione di istruzioni per un numero prestabilito di volte. Le variabili che controllano il flusso del ciclo *for* sono gestite all’interno della direttiva *for*:
-* (1) assegnazione
+Il costrutto `for` riunisce in un'unica intestazione le operazioni che regolano il ciclo. Il numero di iterazioni non deve essere noto in anticipo.
+* (1) inizializzazione (per esempio una dichiarazione o un assegnamento)
 * (2) controllo
 * (3) modifica post-ciclo
 
-```c++
+```text
 for ([<espressione assegnazione>]; [<espressione controllo>];[<espressione post-ciclo>]) {
     // blocco di istruzioni
 }
@@ -241,13 +241,13 @@ for ([<espressione assegnazione>]; [<espressione controllo>];[<espressione post-
 
 Ad esempio:
 
-```c++
+```c
 for (int i = 0; i < 10; i++) {
     printf("Il valore di i è %d\n", i);
 }
 ```
 
-* **i = 0**: assegnazione (eseguita una sola volta, come prima operazione)
+* **int i = 0**: dichiarazione con inizializzazione (eseguita una sola volta)
 * **i < 10**: condizione di controllo (verificata prima di ogni ciclo)
 * **i++**: modifica post-ciclo (eseguita al termine di ogni ciclo)
 
@@ -256,7 +256,7 @@ L'istruzione *break* interrompe le iterazioni di costrutto iterativo (*for, whil
 
 Ad esempio:
 
-```c++
+```c
 for (int i = 0; i < 5; i++) {
     if (i == 2) {
         break;
@@ -272,12 +272,17 @@ L'istruzione *continue* interrompe l'**iterazione corrente**, non il ciclo. Nei 
 
 Ad esempio:
 
-```c++
-for (int i = 0; i < 5; i++) {
-    if (i == 2) {
-        continue;
+```c
+#include <stdio.h>
+
+int main(void) {
+    for (int i = 0; i < 5; i++) {
+        if (i == 2) {
+            continue;
+        }
+        printf("%d ", i);
     }
-    printf("%d ", i);
+    putchar('\n');
 }
 
 //Output: 0 1 3 4
@@ -286,20 +291,20 @@ for (int i = 0; i < 5; i++) {
 ## Cicli infiniti
 I costrutti iterativi possono essere utilizzati anche per creare *cicli infiniti*. Spesso i cicli infiniti sono interrotti attraverso un'istruzione dedicata (*break*) posizionata all'interno del blocco di istruzioni
 
-```c++
+```c
 for (;;) {
   /* istruzioni */
 }
 ```
 
-```c++
+```c
 #define TRUE 1
 while (TRUE) {
     /* istruzioni */
 }
 ```
 
-```c++
+```c
 #define TRUE 1
 do {
     /* istruzioni */
@@ -307,12 +312,14 @@ do {
 ```
 
 ## Istruzione goto
-*goto* è un costrutto di *salto incondizionato* che rappresenta l'istruzione assembly *jump*. A volte si utilizza nella gestione degli errori, ma in generale è sconsigliato utilizzarlo se non si ha piena coscienza di ciò che si sta facendo
+`goto` trasferisce il controllo a un'etichetta nella stessa funzione. Un uso possibile è raggiungere il codice comune che rilascia risorse dopo un errore.
 
 *Edsger W. Dijkstra - Go To statement considered harmful*
 
-```c++
-int main(){
+```c
+#include <stdio.h>
+
+int main(void) {
     goto end;
     printf("Non eseguito\n");
 
@@ -322,5 +329,11 @@ end:
     return 0;
 }
 ```
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Prevedi che cosa stampa l'esempio del `for` con `continue`, poi verifica.
+2. Cambia la condizione perché il ciclo stampi soltanto i valori pari da `0` a `4`.
+3. Scrivi un `for` che sommi i numeri da `1` a `10`. Stampa il totale dopo il ciclo e controlla che sia `55`.
 
 

@@ -5,7 +5,7 @@
 ### Dichiarazione di matrice
 Una matrice è tecnicamente un array a 2 dimensioni. La sintassi della dichiarazione di una matrice è la seguente:
 
-```c++
+```text
 nome-tipo identificatore [ card_1 ] [ card_2 ] ;
 ```
 
@@ -16,7 +16,7 @@ Dove:
 
 Ad esempio:
 
-```c++
+```c
 int mat[6][7];
 mat[2][6] = 3;
 printf("%d\n", mat[2][6]);
@@ -27,7 +27,7 @@ La matrice (6 righe e 7 colonne) è associata all'identificatore *mat*. L'elemen
 ### Le matrici in memoria
 La matrice è una struttura *bidimensionale*. Va definito il modo in cui mapparla all'interno della memoria RAM, che è al contrario una struttura *monodimensionale*!
 
-*Una matrice viene allocata in memoria per righe*. Si parte dall'indirizzo dell'elemento con indice [0][0] (&mat[0][0] oppure mat) e si prosegue memorizzando in successione tutti i valori della matrice, riga dopo riga.
+*Una matrice viene allocata in memoria per righe*. La prima riga inizia nello stesso punto del suo primo elemento, ma i tipi sono diversi: nelle espressioni ordinarie `mat` si converte in un puntatore alla prima riga (`int (*)[7]` nell'esempio), mentre `&mat[0][0]` è un `int *`.
 
 ![Allocazione Matrici](./images/allocazione_matrice.avif)
 
@@ -36,7 +36,7 @@ Quando viene dichiarata, una matrice può anche essere inizializzata specificand
 
 Tra parentesi graffe è racchiusa una lista di elementi separata da virgola. Ciascun elemento rappresenta una riga della matrice che, a sua volta, è una lista di valori separati da virgola e racchiusa tra graffe.
 
-```c++
+```c
 int mat[2][4] = {
     {1, 2, 3, 4},
     {5, 6, 7, 8} 
@@ -44,12 +44,12 @@ int mat[2][4] = {
 ```
 
 Quando nella dichiarazione della matrice si inizializzano i suoi valori:
-* il numero di righe viene automaticamente calcolato dal compilatore in base ai valori usati per l'inizializzazione. Eventuali valori mancanti vengono inizializzati a 0; 
+* se il numero di righe è omesso, viene ricavato dall'inizializzatore. Eventuali elementi mancanti vengono inizializzati a zero;
 * il numero di colonne è invece fondamentale per conoscere l'indirizzo degli elementi memorizzati in righe diverse dalla prima. **Come posso sapere qual è l'indirizzo di matrice[1][0] se non conosco il numero di colonne?**
 
 L'esempio seguente inizializza una matrice *mat* di 4 righe e 4 colonne con i valori riportati.
 
-```c++
+```c
 int mat[][4] = {
     {1, 2, 3, 4},
     {5, 6, 7},
@@ -66,7 +66,7 @@ int mat[][4] = {
 
 L'esempio seguente inizializza una matrice *mat* di 3 righe e 4 colonne con i valori riportati.
 
-```c++
+```c
 int mat[][4] = {
     {1},
     {1, 9},
@@ -93,9 +93,9 @@ int mat[2][2] = { {0} };
 ### Matrici come parametri di funzione
 Per comprendere come una matrice deve essere passata a una funzione è utile ricordare che essa può essere vista come un vettore, i cui elementi sono, a loro volta, vettori di cardinalità pari al numero di colonne (le righe della matrice).
 
-*Quando un array multi-dimensionale viene passato a una funzione, questa riceve l'indirizzo del suo primo elemento. Non una copia dell'array!* Per dichiarare il tipo del parametro corrispondente, si devono indicare tutte le cardinalità dell'array, eccetto la prima. Nel caso di una matrice, il tipo del parametro che viene passato è quello di un array in cui non viene indicato il numero di righe, ma solo quello delle colonne
+Quando passiamo una matrice a una funzione, la funzione riceve una copia del **puntatore alla prima riga**. Nel parametro `int v[][cols]` il compilatore adatta la dichiarazione a `int (*v)[cols]`. `cols` serve per trovare l'inizio di ciascuna riga; per sapere quante righe elaborare si passa `rows` separatamente.
 
-```c++
+```c
 #include <stdio.h>
 
 #define ROWS 2
@@ -146,7 +146,7 @@ I campi di una struttura possono essere di tipo diverso, sia semplici che deriva
 ### Dichiarazione di struttura
 Dopo la dichiarazione, *struct nome* diventa il nome di un *nuovo tipo di dato* che può essere usato per dichiarare variabili e puntatori.
 
-```c++
+```text
  struct nome {
        tipo-campo nome-campo ;
        [tipo-campo nome-campo ; ... ]
@@ -158,7 +158,7 @@ struct nome *p; // puntatore a variabile di tipo struct nome
 
 Ad esempio:
 
-```c++
+```c
 struct punto {
     int x;
     int y;
@@ -180,21 +180,24 @@ La variabile pt_ptr è invece di tipo puntatore, e una volta inizializzato, cont
 
 Per far riferimento ai valori memorizzati nei singoli campi di una struttura si usa la *notazione punto*.
 
-```c++
-<nome variabile>.<nome campo>
+La forma generale è `<nome variabile>.<nome campo>`.
+
+```c
 pt.x = 5;
 pt.y = -7;
 ```
 
 Le strutture si possono anche assegnare direttamente (i valori vengono **copiati** fra le due aree di memoria come nel caso delle normali variabili).
 
-```c++
+```c
 pt2 = pt;
 ```
 
 Nell'esempio seguente entrambe le modalità vengono utilizzate:
 
-```c++
+```c
+#include <stdio.h>
+
 struct punto {
     int x;
     int y;
@@ -220,7 +223,7 @@ int main(void) {
 
 ### Puntatori a struttura
 
-```c++
+```c
 struct punto {
     int x;
     int y;
@@ -232,7 +235,7 @@ struct punto *pt_ptr;  /* dichiara un puntatore a struct punto */
 
 *pt_ptr* è un puntatore a struttura e memorizza l'indirizzo di una struttura (*struct punto*). La sua dichiarazione, non alloca memoria per una struttura ma soltanto per un puntatore.
 
-```c++
+```c
 pt_ptr = &pt;
 ```
 
@@ -241,23 +244,19 @@ A *pt_ptr* posso assegnare l'indirizzo di una variabile di tipo *struct punto*.
 
 ### Definizione di struttura
 
-```c++
+```c
 struct info {
     int id;
-    char *nome;
+    const char *nome;
     int valore;
     int privato;
 };
 
 struct info el1 = {3, "aldo", 45};
-struct info el2 = {id: 3, nome: "aldo", valore: 45};
-struct info el3 = {.id=3, .nome="aldo", .valore=45};
+struct info el2 = {.id = 3, .nome = "aldo", .valore = 45};
 ```
 
-Esempio sopra riporta tre possibilità:
-* La prima forma è poco leggibile e legata all'ordine dei parametri (scomodo).
-* La seconda forma non è standard (warning del compilatore).
-* La terza forma è quella consigliata.
+La prima forma segue l'ordine dei campi. La seconda usa gli *inizializzatori designati* di C99, che indicano esplicitamente il nome dei campi.
 
 Tutti i campi non specificati (e.g., privato) vengono impostati a 0
 
@@ -269,41 +268,52 @@ Il passaggio dei parametri per valore richiede l'allocazione di una copia locale
 Passare un puntatore evita la copia dell'intera struttura: si copia il valore del puntatore. La dimensione del puntatore dipende dall'implementazione e il vantaggio prestazionale dipende dal contesto.
 
 
-```c++
+I due programmi sono alternativi. Con GCC su Linux, collega la libreria matematica con `gcc -std=c99 distanza.c -lm -o distanza`.
+
+```c
+#include <math.h>
+#include <stdio.h>
+
 struct punto {
     double x;
     double y;
 };
-```
 
-```c++
 // copia della variabile
 double distanza(struct punto p1, struct punto p2) {
      return hypot(p1.x - p2.x, p1.y - p2.y);
 }
 
 int main(void) {
-    struct punto a = {0.0, 0.0}; // 16 bytes
-    struct punto b = {3.0, 4.0}; // 16 bytes
+    struct punto a = {0.0, 0.0};
+    struct punto b = {3.0, 4.0};
 
     printf("Distanza: %.2f\n", distanza(a, b));
 }
 ```
 
-```c++
-// copia del riferimento
-double distanza(struct punto *p1, struct punto *p2) {
+```c
+#include <math.h>
+#include <stdio.h>
+
+struct punto {
+    double x;
+    double y;
+};
+
+// copia dei puntatori
+double distanza(const struct punto *p1, const struct punto *p2) {
     return hypot((*p1).x - (*p2).x, (*p1).y - (*p2).y);
 }
 
 // Forma equivalente (alternativa alla funzione precedente):
-double distanza_freccia(struct punto *p1, struct punto *p2) {
+double distanza_freccia(const struct punto *p1, const struct punto *p2) {
     return hypot(p1->x - p2->x, p1->y - p2->y);
 }
 
 int main(void) {
-    struct punto a = {0.0, 0.0}; // 16 bytes
-    struct punto b = {3.0, 4.0}; // 16 bytes
+    struct punto a = {0.0, 0.0};
+    struct punto b = {3.0, 4.0};
 
     printf("Distanza: %.2f\n", distanza(&a, &b));
 }
@@ -312,9 +322,11 @@ int main(void) {
 
 
 
-L'esempio sotto confronta due strutture che rappresentano una data. Le strutture sono passate per riferimento e la keyword *const* è utilizzata per impedire la modifica alle variabili del chiamante.
+L'esempio confronta due strutture che rappresentano una data. I puntatori vengono passati per valore e `const` impedisce di modificare le date attraverso quei puntatori.
 
-```c++
+```c
+#include <stdio.h>
+
 struct data {
     int g; int m; int a;
 };
@@ -335,9 +347,9 @@ int main(void) {
 }
 ```
 
-L'esempio sotto mostra un caso in cui la riduzione dei dati copiati in memoria è piuttosto significativo.
+L'esempio confronta la dimensione di una struttura grande con quella del suo puntatore. Il compilatore può ottimizzare le copie, quindi le dimensioni non misurano il costo reale della chiamata.
 
-```c++
+```c
 #include <stdio.h>
 
 struct dna_data {
@@ -346,11 +358,13 @@ struct dna_data {
 };
 
 void process_dna_data(struct dna_data data) {
+  (void)data;
   printf("Processing sequence...\n");
   // do stuff
 }
 
 void process_dna_data_ptr(const struct dna_data *data) {
+  (void)data;
   printf("Processing sequence...\n");
   // do stuff
 }
@@ -362,10 +376,10 @@ int main() {
   };
 
 
-  // 8192 x 4 + 4 bytes are copied
+  printf("Struttura: %zu byte, puntatore: %zu byte\n",
+         sizeof data, sizeof &data);
   process_dna_data(data);
 
-  // 8 bytes are copied
   process_dna_data_ptr(&data);
 }
 ```
@@ -376,7 +390,7 @@ In C è possibile assegnare dei nomi simbolici ai tipi di dati esistenti. Miglio
 
 La definizione di un nuovo tipo si realizza per mezzo della parola chiave *typedef* utilizzando la seguente sintassi:
 
-```c++
+```text
 typedef tipo nuovo-tipo;
 ```
 
@@ -394,7 +408,7 @@ Un typedef introduce un alias, non un tipo distinto. Nell'implementazione ipotiz
 #### cerchio_t
 È anche possibile assegnare un nome sintetico a tipi complessi. Dopo l'utilizzo di **typedef**, si possono definire e utilizzare variabili di tipo cerchio_t.
 
-```c++
+```c
 typedef struct {
     int x;
     int y;
@@ -404,7 +418,7 @@ typedef struct {
 
 I puntatori c1 e c2 possono essere utilizzati come puntatori a struttura (equivalenza semantica)
 
-```c++
+```c
 int equals(const cerchio_t *c1, const cerchio_t *c2) {
     return ((c1->x == c2->x) && 
         (c1->y == c2->y) && 
@@ -421,13 +435,13 @@ Le enumerazioni sono un'alternativa alle macro per definire costanti correlate e
 
 La sintassi è la seguente:
 
-```c++
+```text
 enum identificatore { lista-di-elementi }
 ```
 
 *lista-di-elementi* è un elenco di identificatori separati dalla virgola. Al primo elemento viene assegnato il valore 0 e ogni elemento successivo viene incrementato di 1.
 
-```c++
+```c
 enum direzioni { nord, sud, ovest, est };
 enum direzioni dir;
 
@@ -444,7 +458,7 @@ switch (dir) {
 
 *Spesso il valore numerico non ha importanza, i nomi sono semplici etichette (non è definito un ordinamento)*
 
-```c++
+```c
 enum direzioni { nord, sud, ovest = 10, est };
 enum direzioni dir;
 
@@ -453,7 +467,7 @@ dir = est;
 
 Un altro esempio:
 
-```c++
+```c
 #include <stdio.h>
 
 enum Giorno {
@@ -490,3 +504,9 @@ int main(void) {
     return 0;
 }
 ```
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Nell'esempio `datecmp`, prevedi che cosa stampa il programma e verifica.
+2. Cambia l'anno della seconda data in `2010`, poi cambia soltanto il giorno. Che cosa stampa nei due casi?
+3. Scrivi `void prossimo_giorno(struct data *d)` che incrementi `d->g`. Per questo esercizio usa soltanto una data con giorno minore di `28`, così non serve gestire il cambio di mese.

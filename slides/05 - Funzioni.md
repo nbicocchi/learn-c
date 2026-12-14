@@ -46,9 +46,11 @@ int secondi(int h, int m, int s) {
 ## Invocazione di funzioni
 L'*invocazione* di una funzione è l'operazione con la quale si richiama l'esecuzione della funzione. Per richiamare una funzione si deve utilizzare il nome della funzione seguita dagli argomenti racchiusi da parentesi tonde e separati da virgole. Un'invocazione di funzione trasferisce il controllo alla prima istruzione della funzione stessa.
 
-Una funzione termina quando: (a) viene eseguita l'istruzione *return*, oppure (b) viene eseguita l'ultima istruzione.
+Una funzione ritorna al chiamante quando esegue `return` o raggiunge la fine del corpo. In una funzione che restituisce un valore, restituiscilo esplicitamente con `return espressione;`: se il chiamante usa un valore mai restituito, il comportamento è indefinito. In C99 `main` fa eccezione: raggiungerne la fine equivale a `return 0;`.
 
 ```c
+#include <stdio.h>
+
 int secondi(int h, int m, int s) {
     return (3600 * h + 60 * m + s);
 }
@@ -61,11 +63,13 @@ int main() {
 ```
 
 ## Tipo void
-L’uso del tipo *void* nelle funzioni identifica *tipi nulli*:
-* se usato come tipo di ritorno, la funziona non restituisce alcun valore
-* se usato come parametro di input, la funzione non accetta nessun parametro
+`void` indica l'assenza di un valore o di parametri:
+* come tipo di ritorno, indica che la funzione non restituisce un valore;
+* da solo nella lista dei parametri, indica che la funzione non accetta argomenti.
 
 ```c
+#include <stdio.h>
+
 void say_hi(void) {
     printf("Hi!\n");
 }
@@ -79,11 +83,7 @@ int main() {
 ## Tempo di vita delle variabili locali
 Le variabili locali sono visibili nel blocco in cui sono dichiarate e nei suoi blocchi interni, salvo eventuali omonimie.
 
-La gestione della memoria delle variabili locali è *automatica*:
-  * Le variabili vengono allocate al momento dell’invocazione della funzione
-  * Le variabili vengono de-allocate al momento del ritorno della funzione
-
-Ad ogni invocazione, le variabili della funzione non dipendono dalle esecuzioni precedenti!
+Le variabili locali ordinarie hanno durata *automatica*: ogni esecuzione del blocco ha le proprie istanze e la loro durata termina quando si esce dal blocco. Una variabile locale dichiarata `static` resta visibile solo nel suo blocco, ma vive per tutta l'esecuzione del programma.
 
 
 ## Variabili globali
@@ -110,7 +110,9 @@ int main(){
 Una variabile locale dichiarata *static* ha durata pari all'intera esecuzione del programma. Permette di mantenere uno stato fra diverse invocazioni della funzione.
 
 ```c
-void counter() {
+#include <stdio.h>
+
+void counter(void) {
     static int count=0;
     
     count++;
@@ -131,6 +133,8 @@ Secondo la modalità del passaggio per valore *ogni funzione ha una propria zona
 Al momento dell’uso della funzione *i parametri sono copiati*, quindi non vi è un accesso diretto ai valori del chiamante.
 
 ```c
+#include <stdio.h>
+
 void scambia(int a, int b) {
     int tmp = a;
     a = b;
@@ -152,6 +156,8 @@ In C i parametri sono sempre passati per valore. Passare una copia dell'indirizz
 
 
 ```c
+#include <stdio.h>
+
 void scambia(int *a, int *b) {
     int tmp = *a;
     *a = *b;
@@ -165,7 +171,7 @@ int main() {
 }
 ```
 
-![Passaggio di parametri per valore](./images/passaggio_riferimento.avif)
+![Passaggio per valore di due indirizzi](./images/passaggio_riferimento.avif)
 
 
 ## Passaggio di puntatori const
@@ -173,7 +179,11 @@ Talvolta è necessario passare alla funzione variabili di grandi dimensioni (arr
 
 Si possono impedire modifiche attraverso questi parametri usando *puntatori a dati const*, distinti dai puntatori costanti.
 
+Il seguente esempio è volutamente rifiutato dal compilatore:
+
 ```c
+#include <stdio.h>
+
 void scambia(const int *a, const int *b) {
     int tmp = *a;
     *a = *b;        /* errore di compilazione */
@@ -189,8 +199,8 @@ int main() {
 
 ## Passaggio di parametri al programma principale
 E' possibile passare parametri *dalla shell* ad *un programma C* utilizzando parametri opzionali della funzione main():
-* *argc* è un numero intero e rappresenta il numero dei parametri ricevuti (considerando anche il comando stesso)
-* *argv* è un array di stringhe che rappresenta i parametri passati a linea di comando (*argv[0]* è il comando stesso)
+* `argc` è il numero di stringhe disponibili in `argv`;
+* `argv` punta al primo elemento di un array di puntatori a stringhe. Se `argc > 0`, `argv[0]` normalmente identifica il programma; gli argomenti dell'utente partono da `argv[1]`. `argv[argc]` è un puntatore nullo.
 
 ```c
 int main(void) {
@@ -247,9 +257,9 @@ n! = n x (n-1)!   (if n > 0)  // caso ricorsivo
 
 **Tuttavia, la ricorsione ha alcuni svantaggi:**
 
-1. **Consumo di memoria** – Ogni chiamata ricorsiva aggiunge un nuovo frame allo stack, e se la profondità della ricorsione è troppo grande, si può esaurire lo spazio disponibile, causando un errore di "stack overflow".
+1. **Consumo di memoria** – Di solito le chiamate ricorsive ancora attive occupano spazio sullo stack. Una ricorsione molto profonda può esaurire lo spazio disponibile.
 2. **Prestazioni inferiori rispetto agli approcci iterativi** – Le chiamate di funzione hanno un overhead non trascurabile, e il costo di mantenere lo stack delle chiamate può rendere la ricorsione più lenta rispetto a un approccio iterativo equivalente.
-3. **Rischio di ridondanza nei calcoli** – Senza ottimizzazioni come la **memoization** o la **ricorsione di coda**, la ricorsione può ricalcolare gli stessi valori più volte, riducendo l'efficienza (ad esempio, nel calcolo ingenuo dei numeri di Fibonacci).
+3. **Rischio di ridondanza nei calcoli** – Il Fibonacci ricorsivo ingenuo ricalcola molte volte gli stessi valori. Memorizzare i risultati già calcolati evita queste ripetizioni. Un'eventuale ottimizzazione delle chiamate in coda riguarda invece l'uso dello stack e non è garantita dal C.
 
 In molti casi, un approccio iterativo può essere più efficiente, evitando il rischio di stack overflow e riducendo l'overhead delle chiamate di funzione. 
 
@@ -323,6 +333,12 @@ int main() {
   end = clock();
 
   duration = (double) (end - start) / CLOCKS_PER_SEC;
-  printf("%.3lf seconds\n", duration);
+   printf("%.3lf seconds\n", duration);
 }
 ```
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Prevedi che cosa stampano le due versioni di `scambia`, poi compila ciascun esempio separatamente e verifica.
+2. Sostituisci i valori iniziali con `10` e `20`. In quale versione cambiano le variabili di `main`?
+3. Scrivi `void raddoppia(int *n)` e chiamala due volte sulla stessa variabile, inizializzata a `3`. Il risultato deve essere `12`.

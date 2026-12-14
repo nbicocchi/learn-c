@@ -8,7 +8,7 @@
   1. **CPU (Central Processing Unit)** → esegue operazioni aritmetiche/logiche
   2. **Memoria** → contiene dati e programma
   3. **Periferiche** → tastiera, schermo, dischi…
-* Quando scriviamo codice C, ogni riga viene tradotta in una serie di operazioni hardware
+* Il compilatore traduce il programma in istruzioni macchina. Una riga di C può corrispondere a più istruzioni, a una sola o a nessuna se l'operazione può essere eliminata.
 
 ---
 
@@ -41,7 +41,7 @@ int c = a + b;
   1. C → **Assembly** (istruzioni simboliche vicine al processore)
   2. Assembly → **istruzioni macchina** 
 
-* Per esempio, su x86_64:
+* Una possibile traduzione illustrativa su x86-64 (il compilatore potrebbe calcolare direttamente `15`):
 
 ```asm
 mov eax, 5    ; metti 5 in registro EAX
@@ -102,14 +102,14 @@ Schema semplificato di un processo su un sistema comune: il C non impone questa 
 * Memoria **automatica e temporanea**
 * Contiene **stack** di record di attivazione
 
-* Contenuto di un record di attivazione:
+* Un record di attivazione può contenere:
 
   1. **Parametri della funzione**
   2. **Indirizzo di ritorno:** dove tornare al termine della funzione
   3. **Variabili locali**
   4. (Opzionale) salvataggio dei registri usati
 
-```c++
+```c
 #include <stdio.h>
 
 int multiply(int a, int b) {
@@ -175,12 +175,12 @@ frame2 --> frame1
 
 --- 
 
-```c++
+```c
 #include <stdio.h>
 #include <stdlib.h>
 
 int main() {
-    int* array = (int*) malloc(5 * sizeof(int));  // allocazione di 5 interi
+    int *array = malloc(5 * sizeof *array);  // allocazione di 5 interi
     if (array == NULL) {
         printf("Errore allocazione memoria\n");
         return 1;
@@ -221,15 +221,14 @@ Heap:
 
 * Nel modello illustrato, lo **stack** contiene il puntatore `array` (indirizzo iniziale del blocco allocato)
 * Lo **heap** contiene i dati reali (array di 5 interi)
-* La CPU accede alla memoria **usando il puntatore nello stack** come base
+* La CPU accede ai dati usando l'indirizzo contenuto nel puntatore, che può anche essere conservato in un registro.
 
 ---
 
 ## Puntatori e indirizzi
 
-* Un puntatore è una **variabile che contiene un indirizzo di memoria**.
-* Invece di contenere direttamente un valore (come `int a = 5`), contiene **l’indirizzo di un’altra variabile**.
-* Permette di leggere o scrivere **direttamente in memoria**, come farebbe la CPU.
+* Una variabile puntatore può contenere l'indirizzo di un oggetto, per esempio di un'altra variabile.
+* Attraverso un puntatore valido possiamo accedere all'oggetto a cui si riferisce.
 
 ```c
 int a = 5;      // variabile normale
@@ -237,13 +236,11 @@ int* p = &a;    // p contiene l'indirizzo di a
 *p = 10;        // scrive direttamente a quell'indirizzo
 ```
 
-1. La CPU alloca `a` nello **stack**.
-2. La CPU alloca `p` nello stack, e vi scrive **l’indirizzo di `a`**.
-3. Quando esegue `*p = 10;`:
+1. `a` viene inizializzata a `5`.
+2. `&a` produce l'indirizzo di `a`, con cui viene inizializzato `p`.
+3. `*p = 10;` scrive `10` nell'oggetto a cui punta `p`, cioè `a`.
 
-  * La CPU legge l’indirizzo memorizzato in `p`.
-  * Va alla RAM nello **stack** all’indirizzo di `a`.
-  * Scrive il valore `10` in quella cella.
+Lo schema mostra una possibile disposizione sullo stack. Il compilatore può ottenere lo stesso risultato usando registri o eliminando le operazioni intermedie.
 
 Dopo questa operazione, la variabile `a` vale `10`.
 
@@ -291,7 +288,7 @@ Il linguaggio è pensato per essere **efficiente**: lo sviluppatore ha il contro
 
 * **Procedurale**: il programma è un insieme di *procedure* (funzioni). Non esiste supporto a strutture modulari più complesse come classi ed oggetti.
 * **Compilato**: il codice sorgente deve essere trasformato in linguaggio macchina da un compilatore (e.g., gcc) *prima di essere eseguito*.
-* **Tipizzato**: ogni variabile ha un tipo associato, lo sviluppatore deve sempre dichiarare il tipo prima di usare la variabile. E' però possibile utilizzare tipi alternativi per accedere al dato (i.e., lascamente tipizzato).
+* **Tipizzato**: ogni variabile ha un tipo dichiarato. Il C consente conversioni implicite ed esplicite tra alcuni tipi, secondo regole definite dal linguaggio.
 
 
 
@@ -319,12 +316,12 @@ Il linguaggio è pensato per essere **efficiente**: lo sviluppatore ha il contro
 
 
 ## Funzione *main()*
-L'esecuzione di un programma C inizia sempre dalla prima istruzione della funzione *main*. La funzione *main* accetta argomenti (per ora ignorati) e ritorna un numero intero. Il programma termina quando la funzione *main* termina.
+In un normale programma C eseguito da un sistema operativo, l'ambiente di esecuzione chiama `main` dopo l'inizializzazione. Qui usiamo `int main(void)`, senza parametri. Restituire `0` da `main` indica che il programma è terminato con successo.
 
-```c++
+```c
 #include <stdio.h>
 
-int main() {
+int main(void) {
   printf("Hello, World!\n");
   return 0;
 }
@@ -336,7 +333,7 @@ I commenti sono porzioni di testo che non vengono considerate dal compilatore (i
 
 Come regola generale, è preferibile un commento descrittivo all'inizio di ogni funzione piuttosto che commenti brevi e sparsi.
 
-```c++
+```c
 /*
  * Questo è un commento multi-linea
  * che descrive la funzione sottostante
@@ -367,7 +364,7 @@ In C un identificatore è un nome che si riferisce a funzioni, variabili, etc. d
   * numeri
   * il carattere underscore (_)
 
-Esempi **validi**: prova1, prova_1, media_pesata, _tot
+Esempi **validi**: prova1, prova_1, media_pesata, totale. Evita nomi che iniziano con `_`: in alcuni contesti sono riservati all'implementazione.
 
 Esempi **invalidi**: 1_prova, totale_%, typedef
 
@@ -377,7 +374,7 @@ Una variabile è una porzione di memoria che contiene dei dati che possono esser
 * associata a un identificatore;
 * associata a un tipo.
 
-```c++
+```c
 #include <stdio.h>
 
 int main() {
@@ -396,9 +393,9 @@ int main() {
 Utilizzare [PythonTutor](https://pythontutor.com/) oppure il debugger integrato per visualizzare lo stato delle variabili.
 
 ## Espressioni
-*Un programma C e' una sequenza di espressioni. Le espressioni sono combinazioni di variabili, costanti, chiamate a funzione, e operatori*. Ad esempio:
+Un programma C contiene dichiarazioni e istruzioni. Le istruzioni possono usare espressioni, cioè combinazioni di variabili, costanti, chiamate a funzione e operatori. Ad esempio:
 
-```c++
+```text
 45 * (a + b)
 delta * sqrt(abs(x1 * x2))
 sqrt(a * b - c) <= 10
@@ -407,3 +404,9 @@ max = a > b ? a : b
 a % b
 ```
 Nelle condizioni, un valore scalare uguale a zero è interpretato come *falso*, un valore diverso da zero come *vero*. Gli operatori logici e di confronto producono un risultato intero pari a 0 oppure 1.
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Prima di eseguire l'esempio con `a = 10` e `b = 12`, scrivi che cosa dovrebbe stampare.
+2. Eseguilo, poi cambia `b` a `7` e controlla la nuova previsione.
+3. Aggiungi una variabile `prodotto`, calcola `a * b` e stampa il risultato su un'altra riga.

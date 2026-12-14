@@ -26,7 +26,7 @@ File binario:
 0x00 0x00 0x00 0x06                             (4 byte)
 ```
 
-Un file di testo è un caso particolare di file binario che utilizza principalmente caratteri ASCII stampabili e caratteri di controllo (`\n`, `\t`, ecc.).
+Un file di testo memorizza caratteri secondo una codifica, per esempio UTF-8. `\n` e `\t` sono esempi di caratteri di controllo usati nel testo.
 
 ```c
 /* Prints the ASCII codes from 0 to 127 */
@@ -54,7 +54,7 @@ $ xxd /bin/ls
 
 ### File di testo
 
-* Contengono caratteri ASCII stampabili e caratteri di controllo
+* Contengono testo in una codifica di caratteri, per esempio UTF-8
 * Sono letti e scritti per caratteri o linee
 * Le linee terminano normalmente con `\n`
 * Sono facilmente visualizzabili con editor di testo
@@ -129,7 +129,7 @@ int main(void) {
 
 È importante distinguere:
 
-* `FILE *` → struttura della libreria C (user-space)
+* `FILE *` → puntatore a un oggetto `FILE` gestito dalla libreria C (user-space)
 * `struct file` → struttura interna del kernel Linux (kernel-space)
 
 ```text
@@ -333,7 +333,7 @@ printf("Hello");
 fflush(stdout);
 ```
 
-`fclose()` esegue automaticamente `fflush()`.
+`fclose()` scarica l'eventuale buffer di output prima della chiusura. Controllane il valore restituito: un errore di scrittura può emergere solo in quel momento.
 
 ---
 
@@ -392,6 +392,7 @@ int main(void) {
 
     if (fout == NULL) {
         perror("copy.mp3");
+        fclose(fin);
         exit(EXIT_FAILURE);
     }
     
@@ -464,6 +465,8 @@ int copy_file(FILE *src, FILE *dst) {
 
 # Lettura e scrittura di struct
 
+L'esempio scrive la rappresentazione in memoria di una `struct`. Per scambiare dati tra programmi o piattaforme, definisci un formato per i singoli campi invece di salvare direttamente quella rappresentazione.
+
 ```c
 #include <stdio.h>
 
@@ -516,12 +519,13 @@ int fputs(const char *str, FILE *stream);
 ## Per caratteri
 
 ```c
-void copy_by_char(FILE *src, FILE *dst) {
+int copy_by_char(FILE *src, FILE *dst) {
     int ch;
 
     while ((ch = fgetc(src)) != EOF) {
-        fputc(ch, dst);
+        if (fputc(ch, dst) == EOF) return 0;
     }
+    return !ferror(src);
 }
 ```
 
@@ -530,16 +534,19 @@ void copy_by_char(FILE *src, FILE *dst) {
 ```c
 #include <stdio.h>
 
-#define LINE_MAX 1024
+#define BUFFER_SIZE 1024
 
-void copy_by_line(FILE *src, FILE *dst) {
-    char buffer[LINE_MAX];
+int copy_by_line(FILE *src, FILE *dst) {
+    char buffer[BUFFER_SIZE];
 
-    while (fgets(buffer, LINE_MAX, src) != NULL) {
-        fputs(buffer, dst);
+    while (fgets(buffer, sizeof buffer, src) != NULL) {
+        if (fputs(buffer, dst) == EOF) return 0;
     }
+    return !ferror(src);
 }
 ```
+
+Se una riga supera la capacità del buffer, `fgets` la restituisce in più chiamate. Questo esempio presuppone che il testo non contenga byte nulli; per copiarli senza perderli usa l'esempio con `fread` e `fwrite`. Controlla anche `fclose` sullo stream di destinazione.
 
 ---
 
@@ -611,7 +618,7 @@ fseek(fp, 0L, SEEK_SET);
 long pos = ftell(fp);
 ```
 
-Restituisce l'offset corrente.
+Restituisce la posizione corrente oppure `-1L` in caso di errore. Per uno stream di testo, la posizione è un valore riutilizzabile con `fseek` e non è necessariamente un conteggio di byte.
 
 ---
 
@@ -633,23 +640,31 @@ Quanto al posizionamento; rewind azzera anche l'indicatore di errore dello strea
 
 # Esempio: dimensione file
 
+Su un sistema come Linux, per un file regolare aperto in modalità binaria si può usare `ftell` dopo un `fseek` alla fine. ISO C non garantisce che `SEEK_END` sia supportato per tutti gli stream binari.
+
 ```c
-FILE *fp;
+#include <stdio.h>
 
-fp = fopen("/etc/passwd", "r");
-
-fseek(fp, 0L, SEEK_END);
-
-long size = ftell(fp);
-
-fclose(fp);
+int main(void) {
+    FILE *fp = fopen("test.txt", "rb");
+    if (fp == NULL) return 1;
+    if (fseek(fp, 0L, SEEK_END) != 0) {
+        fclose(fp);
+        return 1;
+    }
+    long size = ftell(fp);
+    int closed = fclose(fp);
+    if (size == -1L || closed == EOF) return 1;
+    printf("%ld byte\n", size);
+    return 0;
+}
 ```
 
 ---
 
 # Esempio: lettura al contrario
 
-Il seguente esempio legge i byte in ordine inverso, non i caratteri Unicode. Richiede un file regolare posizionabile, aperto in modalità binaria, e il controllo degli esiti di fseek e ftell in codice di produzione.
+Il seguente esempio legge i byte in ordine inverso, non i caratteri Unicode. Richiede un file regolare posizionabile, aperto in modalità binaria, e il supporto di `SEEK_END`.
 
 ```c
 #include <stdio.h>
@@ -658,7 +673,6 @@ Il seguente esempio legge i byte in ordine inverso, non i caratteri Unicode. Ric
 int main(void) {
     FILE *fp;
 
-    long i;
     long size;
 
     fp = fopen("test.txt", "rb");
@@ -668,18 +682,30 @@ int main(void) {
         exit(EXIT_FAILURE);
     }
 
-    fseek(fp, 0L, SEEK_END);
-
-    size = ftell(fp);
-
-    for (i = 1; i <= size; i++) {
-        fseek(fp, -i, SEEK_END);
-        putchar(fgetc(fp));
+    if (fseek(fp, 0L, SEEK_END) != 0) {
+        fclose(fp);
+        return EXIT_FAILURE;
     }
 
-    fclose(fp);
+    size = ftell(fp);
+    if (size == -1L) {
+        fclose(fp);
+        return EXIT_FAILURE;
+    }
 
-    return EXIT_SUCCESS;
+    for (long pos = size; pos > 0; pos--) {
+        if (fseek(fp, pos - 1, SEEK_SET) != 0) {
+            fclose(fp);
+            return EXIT_FAILURE;
+        }
+        int ch = fgetc(fp);
+        if (ch == EOF || putchar(ch) == EOF) {
+            fclose(fp);
+            return EXIT_FAILURE;
+        }
+    }
+
+    return fclose(fp) == EOF ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 ```
 
@@ -732,11 +758,13 @@ sprintf(buffer, "Hello World!");
 
 Pericoloso: possibile overflow.
 
-Versione sicura:
+Con `snprintf` la scrittura resta nei limiti del buffer. Il valore restituito permette di rilevare un errore o un troncamento:
 
 ```c
-snprintf(buffer, sizeof(buffer),
-         "Hello World!");
+int n = snprintf(buffer, sizeof buffer, "%s", "Hello World!");
+if (n < 0 || (size_t)n >= sizeof buffer) {
+    fputs("Il testo non è stato scritto per intero.\n", stderr);
+}
 ```
 
 In codice moderno `snprintf()` è generalmente preferibile.
@@ -819,11 +847,16 @@ argv[3] = c
 
 ---
 
-# Esempio realistico: copia file
+# Esempio realistico: copia file (POSIX)
+
+La destinazione viene creata con `O_EXCL`: se esiste già, l'apertura fallisce. In questo modo il programma non può troncare il sorgente, nemmeno se la destinazione è un altro nome dello stesso file.
 
 ```c
+#define _POSIX_C_SOURCE 200809L
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 int main(int argc, char *argv[]) {
 
@@ -847,10 +880,17 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    dst = fopen(argv[2], "wb");
+    int fd = open(argv[2], O_WRONLY | O_CREAT | O_EXCL, 0666);
+    if (fd == -1) {
+        perror(argv[2]);
+        fclose(src);
+        return EXIT_FAILURE;
+    }
+    dst = fdopen(fd, "wb");
 
     if (dst == NULL) {
-        perror(argv[2]);
+        perror("fdopen");
+        close(fd);
         fclose(src);
         exit(EXIT_FAILURE);
     }
@@ -885,3 +925,9 @@ fork();
 Padre e figlio hanno tabelle dei descrittori distinte, ma i descrittori ereditati fanno riferimento alla stessa open file description nel kernel e ne condividono l'offset. Gli eventuali buffer stdio, invece, vengono copiati nello spazio utente.
 
 Questo comportamento è molto importante nella programmazione concorrente e nei sistemi operativi.
+
+## Esercizio di fine sessione (5–10 minuti)
+
+1. Crea `input.txt` con tre righe, una delle quali vuota. Quante righe non vuote ti aspetti?
+2. Apri il file con `fopen("input.txt", "r")`, controlla il risultato e usa `fgets` per contare le righe non vuote. Per questo esercizio scrivi righe più corte del buffer; una riga vuota inizia con `'\n'`.
+3. Dopo il ciclo, controlla `ferror`, chiudi il file e stampa il conteggio. Riprova con un nome di file inesistente e verifica che il programma segnali l'errore.
